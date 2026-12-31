@@ -1,0 +1,284 @@
+/* Submission Letters Page Styles */
+
+.submission-letters-container {
+    padding: 2rem;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* Page Header */
+.page-header {
+    margin-bottom: 2rem;
+}
+
+.page-title {
+    font-size: 1.875rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0 0 0.5rem 0;
+}
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+.breadcrumb-link {
+    color: #6b7280;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.breadcrumb-link:hover {
+    color: #1a1a1a;
+}
+
+.breadcrumb-separator {
+    color: #d1d5db;
+}
+
+.breadcrumb-current {
+    color: #1a1a1a;
+}
+
+/* Letters Card */
+.letters-card {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.letters-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.letters-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.letters-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0;
+}
+
+.letters-count {
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin: 0;
+}
+
+/* Table */
+.table-responsive {
+    overflow-x: auto;
+}
+
+.letters-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.letters-table thead {
+    background: #f9fafb;
+    border-bottom: 2px solid #e5e7eb;
+}
+
+.letters-table th {
+    padding: 1rem 1.5rem;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.letters-table tbody tr {
+    border-bottom: 1px solid #e5e7eb;
+    transition: background 0.2s;
+}
+
+.letters-table tbody tr:hover {
+    background: #f9fafb;
+}
+
+.letters-table td {
+    padding: 1rem 1.5rem;
+    font-size: 0.875rem;
+    color: #1a1a1a;
+}
+
+/* Letter Number */
+.letter-number {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+.letter-number i {
+    color: #6b7280;
+    font-size: 1.125rem;
+}
+
+/* Letter Type */
+.letter-type {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.letter-type strong {
+    color: #1a1a1a;
+    font-weight: 500;
+}
+
+.letter-type small {
+    color: #6b7280;
+    font-size: 0.75rem;
+}
+
+/* Subject Text */
+.subject-text {
+    color: #374151;
+    line-height: 1.5;
+}
+
+/* Date Info */
+.date-info {
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+/* Action Buttons */
+.action-buttons {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.btn-submit,
+.btn-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: 6px;
+    border: 1px solid;
+    text-decoration: none;
+    transition: all 0.2s;
+    cursor: pointer;
+}
+
+.btn-submit {
+    background: #10b981;
+    color: white;
+    border-color: #10b981;
+}
+
+.btn-submit:hover {
+    background: #059669;
+    border-color: #059669;
+    color: white;
+}
+
+.btn-edit {
+    background: white;
+    color: #3b82f6;
+    border-color: #3b82f6;
+}
+
+.btn-edit:hover {
+    background: #eff6ff;
+    border-color: #2563eb;
+    color: #2563eb;
+}
+
+/* Empty State */
+.empty-state {
+    padding: 4rem 2rem;
+    text-align: center;
+}
+
+.empty-icon {
+    font-size: 4rem;
+    color: #d1d5db;
+    margin-bottom: 1rem;
+}
+
+.empty-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0 0 0.5rem 0;
+}
+
+.empty-text {
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin: 0 0 1.5rem 0;
+}
+
+.btn-create {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: 6px;
+    background: #10b981;
+    color: white;
+    border: 1px solid #10b981;
+    text-decoration: none;
+    transition: all 0.2s;
+}
+
+.btn-create:hover {
+    background: #059669;
+    color: white;
+}
+
+/* Pagination */
+.pagination-wrapper {
+    padding: 1.5rem;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: center;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .submission-letters-container {
+        padding: 1rem;
+    }
+
+    .letters-table {
+        font-size: 0.75rem;
+    }
+
+    .letters-table th,
+    .letters-table td {
+        padding: 0.75rem;
+    }
+
+    .action-buttons {
+        flex-direction: column;
+    }
+
+    .btn-submit,
+    .btn-edit {
+        width: 100%;
+        justify-content: center;
+    }
+}
