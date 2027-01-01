@@ -120,6 +120,16 @@ Route::get('/health', function () {
             'timestamp' => now()->toIso8601String(),
         ]);
     } catch (\Throwable $e) {
+        $dbEnvKeys = array_values(array_unique(array_filter(
+            array_merge(array_keys($_ENV), array_keys($_SERVER)),
+            fn ($k) => is_string($k) && (
+                str_starts_with($k, 'DB_')
+                || str_starts_with($k, 'DATABASE_')
+                || str_starts_with($k, 'POSTGRES_')
+            )
+        )));
+        sort($dbEnvKeys);
+
         return response()->json([
             'ok' => false,
             'app' => config('app.name'),
@@ -127,6 +137,10 @@ Route::get('/health', function () {
             'database' => [
                 'connected' => false,
                 'configured_connection' => $driver,
+                'configured_host' => config("database.connections.{$driver}.host"),
+                'configured_port' => config("database.connections.{$driver}.port"),
+                'has_url' => ! empty(config("database.connections.{$driver}.url")),
+                'db_env_keys_present' => $dbEnvKeys,
                 'error' => $e->getMessage(),
             ],
             'timestamp' => now()->toIso8601String(),
