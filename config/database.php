@@ -97,6 +97,11 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'options' => extension_loaded('pdo_pgsql') && (
+                env('DB_EMULATE_PREPARES')
+                || str_contains((string) env('DB_URL', env('DATABASE_URL', env('POSTGRES_URL', ''))), ':6543')
+                || (string) env('DB_PORT', '') === '6543'
+            ) ? [PDO::ATTR_EMULATE_PREPARES => true] : [],
         ],
 
         'sqlsrv' => [

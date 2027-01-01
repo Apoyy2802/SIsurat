@@ -16,7 +16,7 @@ Pilihan terbaik yang kompatibel penuh dengan konfigurasi repo ini:
    - Gratis (free tier 0.5 GB), serverless connection pooling, cepat untuk cold start PHP.
 2. **Supabase PostgreSQL (Alternatif dengan Table Editor UI)**
    - Gratis (free tier 500 MB) + memiliki **Table Editor** visual untuk melihat langsung baris data yang masuk ke tabel `letters`, `users`, `meeting_notes`, `stored_files`, dll.
-   - Gunakan connection string **Session / Transaction Pooler** (`postgresql://...`) ke `DATABASE_URL`.
+   - **PENTING untuk Vercel (IPv4):** Jangan pakai *Direct connection* (`db.<ref>.supabase.co:5432`) karena free tier Direct connection memakai IPv6 saja. Gunakan **Session Pooler (`:5432`)** atau **Transaction Pooler (`:6543`)** dari menu **Connect -> Connection String -> URI** (`aws-0-<region>.pooler.supabase.com`). `config/database.php` sudah otomatis menangani prepared statements jika memakai port `6543`.
 
 > **Catatan:** `config/database.php` sudah dikonfigurasi untuk otomatis memakai driver `pgsql` saat `DATABASE_URL`, `POSTGRES_URL`, atau environment `VERCEL` aktif, serta mendukung `DB_URL` / `DATABASE_URL` / `POSTGRES_URL`. Lampiran file & QR Code juga otomatis disimpan ke tabel `stored_files` di database sehingga **tidak hilang** di lingkungan serverless Vercel.
 
