@@ -10,7 +10,13 @@ use App\Http\Controllers\AtasanDivisiController;
 use App\Http\Controllers\AtasanDivisiSuratController;
 use App\Http\Controllers\AtasanDivisiNotulensiController;
 use App\Http\Controllers\AuthController;
+use App\Models\Letter;
+use App\Models\StoredFile;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 // Redirect root to login
 Route::get('/', function () {
@@ -31,9 +37,140 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
 // Letter Verification Route (Public - untuk scan QR code)
-Route::get('/letter/verify/{letter}', function(\App\Models\Letter $letter) {
+Route::get('/letter/verify/{letter}', function (Letter $letter) {
+    $letter->load(['division', 'letterCode', 'creator', 'approvals.approver']);
+
     return view('public.letter-verify', compact('letter'));
 })->name('letter.verify');
+
+// Serve uploaded attachments and generated QR codes from DB/storage on serverless platforms
+Route::get('/storage/{path}', function (string $path) {
+    $normalized = ltrim($path, '/');
+    if ($normalized === '' || str_contains($normalized, '..')) {
+        abort(404);
+    }
+
+    if (StoredFile::getContent($normalized)) {
+        return StoredFile::inlineResponse($normalized);
+    }
+
+    if (str_starts_with($normalized, 'qrcodes/')) {
+        $letter = Letter::where('qr_code', $normalized)
+            ->whereIn('status', ['approved', 'archived'])
+            ->first();
+
+        if ($letter) {
+            StoredFile::generateAndStoreLetterQr($letter);
+
+            return StoredFile::inlineResponse($normalized);
+        }
+    }
+
+    abort(404, 'File tidak ditemukan');
+})->where('path', '.*')->name('storage.serve');
+
+// Production Health & Database Proof Endpoint
+Route::get('/health', function () {
+    $driver = config('database.default');
+
+    try {
+        DB::connection()->getPdo();
+        $actualDriver = DB::connection()->getDriverName();
+        $tablesReady = Schema::hasTable('users') && Schema::hasTable('letters');
+
+        $counts = null;
+        $latestLetter = null;
+
+        if ($tablesReady) {
+            $counts = [
+                'roles' => DB::table('roles')->count(),
+                'divisions' => DB::table('divisions')->count(),
+                'letter_codes' => DB::table('letter_codes')->count(),
+                'users' => DB::table('users')->count(),
+                'letters' => DB::table('letters')->count(),
+                'letter_approvals' => DB::table('letter_approvals')->count(),
+                'meeting_notes' => DB::table('meeting_notes')->count(),
+                'meeting_follow_ups' => DB::table('meeting_follow_ups')->count(),
+                'stored_files' => Schema::hasTable('stored_files') ? DB::table('stored_files')->count() : 0,
+            ];
+
+            $latest = Letter::latest('id')->first(['id', 'letter_number', 'status', 'created_at']);
+            if ($latest) {
+                $latestLetter = [
+                    'id' => $latest->id,
+                    'letter_number' => $latest->letter_number,
+                    'status' => $latest->status,
+                    'created_at' => $latest->created_at?->toIso8601String(),
+                ];
+            }
+        }
+
+        return response()->json([
+            'ok' => true,
+            'app' => config('app.name'),
+            'env' => config('app.env'),
+            'database' => [
+                'connected' => true,
+                'configured_connection' => $driver,
+                'driver' => $actualDriver,
+                'tables_ready' => $tablesReady,
+            ],
+            'counts' => $counts,
+            'latest_letter' => $latestLetter,
+            'timestamp' => now()->toIso8601String(),
+        ]);
+    } catch (\Throwable $e) {
+        return response()->json([
+            'ok' => false,
+            'app' => config('app.name'),
+            'env' => config('app.env'),
+            'database' => [
+                'connected' => false,
+                'configured_connection' => $driver,
+                'error' => $e->getMessage(),
+            ],
+            'timestamp' => now()->toIso8601String(),
+        ], 500);
+    }
+})->name('health.db');
+
+// One-time token-protected database migration & initial seeding endpoint for Vercel
+Route::match(['GET', 'POST'], '/system/setup', function (Request $request) {
+    $expectedToken = (string) (config('app.setup_token') ?? '');
+    if ($expectedToken === '') {
+        abort(404);
+    }
+
+    $providedToken = (string) ($request->header('X-Setup-Token') ?: $request->query('token', ''));
+    if ($providedToken === '' || ! hash_equals($expectedToken, $providedToken)) {
+        return response()->json(['ok' => false, 'message' => 'Invalid setup token'], 403);
+    }
+
+    Artisan::call('migrate', ['--force' => true]);
+    $migrateOutput = trim(Artisan::output());
+
+    $seeded = false;
+    $seedOutput = null;
+    if (Schema::hasTable('users') && DB::table('users')->count() === 0) {
+        Artisan::call('db:seed', ['--force' => true]);
+        $seedOutput = trim(Artisan::output());
+        $seeded = true;
+    }
+
+    return response()->json([
+        'ok' => true,
+        'migrated' => true,
+        'seeded' => $seeded,
+        'migrate_output' => $migrateOutput,
+        'seed_output' => $seedOutput,
+        'counts' => [
+            'users' => DB::table('users')->count(),
+            'divisions' => DB::table('divisions')->count(),
+            'letter_codes' => DB::table('letter_codes')->count(),
+            'letters' => DB::table('letters')->count(),
+        ],
+    ]);
+})->name('system.setup');
 
 // TEST ROUTE - HAPUS SETELAH BERHASIL
 Route::get('/test-atasan', function() {

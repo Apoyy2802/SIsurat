@@ -73,6 +73,34 @@ class AtasanDivisiController extends Controller
     // - AtasanDivisiNotulensiController
 
     /**
+     * Display settings page.
+     */
+    public function settings(): View
+    {
+        $user = Auth::user();
+        return view('atasan-divisi.settings', compact('user'));
+    }
+
+    /**
+     * Update user profile settings.
+     */
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:20',
+            'bio' => 'nullable|string|max:500',
+        ]);
+
+        $user->update($validated);
+
+        return redirect()->back()->with('success', 'Profil berhasil diperbarui!');
+    }
+
+    /**
      * Update user password.
      */
     public function updatePassword(Request $request): RedirectResponse

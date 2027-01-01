@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Letter;
 use App\Models\LetterCode;
+use App\Models\StoredFile;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class AdminDivisiSuratController extends Controller
@@ -60,7 +60,7 @@ class AdminDivisiSuratController extends Controller
         // Handle file upload
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
-            $attachmentPath = $request->file('attachment')->store('attachments', 'public');
+            $attachmentPath = StoredFile::storeUploadedFile($request->file('attachment'), 'attachments');
         }
 
         // Determine status based on action
@@ -301,9 +301,9 @@ class AdminDivisiSuratController extends Controller
         if ($request->hasFile('attachment')) {
             // Delete old attachment
             if ($letter->attachment) {
-                Storage::disk('public')->delete($letter->attachment);
+                StoredFile::deleteByPath($letter->attachment);
             }
-            $validated['attachment'] = $request->file('attachment')->store('attachments', 'public');
+            $validated['attachment'] = StoredFile::storeUploadedFile($request->file('attachment'), 'attachments');
         }
 
         // Determine status based on action
@@ -352,7 +352,7 @@ class AdminDivisiSuratController extends Controller
 
         // Delete attachment if exists
         if ($letter->attachment) {
-            Storage::disk('public')->delete($letter->attachment);
+            StoredFile::deleteByPath($letter->attachment);
         }
 
         $letter->delete();
@@ -499,32 +499,7 @@ class AdminDivisiSuratController extends Controller
             abort(404, 'Lampiran tidak ditemukan');
         }
 
-        // Get file path
-        $filePath = storage_path('app/public/' . $letter->attachment);
-
-        // Check if file exists
-        if (!file_exists($filePath)) {
-            abort(404, 'File tidak ditemukan');
-        }
-
-        // Get file extension
-        $extension = pathinfo($filePath, PATHINFO_EXTENSION);
-
-        // Set content type based on extension
-        $contentType = match(strtolower($extension)) {
-            'pdf' => 'application/pdf',
-            'doc' => 'application/msword',
-            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'png' => 'image/png',
-            'jpg', 'jpeg' => 'image/jpeg',
-            default => 'application/octet-stream',
-        };
-
-        // Return file response for inline display
-        return response()->file($filePath, [
-            'Content-Type' => $contentType,
-            'Content-Disposition' => 'inline; filename="' . basename($filePath) . '"'
-        ]);
+        return StoredFile::inlineResponse($letter->attachment);
     }
 
     /**
@@ -580,6 +555,10 @@ class AdminDivisiSuratController extends Controller
             'signer_3_name'   => $letter->signer_3_name,
             'signer_3_position' => $letter->signer_3_position,
             'verify_url'      => $verifyUrl,
+            'qr_code_path'    => $letter->qr_code,
+            'qr_svg_content'  => ($letter->signature_type === 'qr_code' && $letter->status === 'approved')
+                ? StoredFile::buildLetterQrSvg($letter)
+                : null,
         ];
 
         $pdf = Pdf::loadView('pdf.letter-print', $data);

@@ -33,8 +33,13 @@ class AdminDivisiNotulensiController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'meeting_date' => 'required|date',
+            'start_time' => 'nullable|string|max:20',
+            'end_time' => 'nullable|string|max:20',
+            'location' => 'nullable|string|max:255',
             'attendees' => 'required|string',
             'agenda' => 'required|string',
+            'discussion' => 'nullable|string',
+            'decisions' => 'nullable|string',
         ]);
 
         $user = Auth::user();
@@ -61,8 +66,14 @@ class AdminDivisiNotulensiController extends Controller
             'meeting_number' => $meetingNumber,
             'title' => $validated['title'],
             'meeting_date' => $validated['meeting_date'],
+            'start_time' => $validated['start_time'] ?? now()->format('H:i:s'),
+            'end_time' => $validated['end_time'] ?? null,
+            'location' => $validated['location'] ?? '-',
             'attendees' => $validated['attendees'],
             'agenda' => $validated['agenda'],
+            'discussion' => $validated['discussion'] ?? $validated['agenda'],
+            'decisions' => $validated['decisions'] ?? null,
+            'status' => 'pending',
         ]);
 
         return redirect()->route('admin-divisi.dashboard')

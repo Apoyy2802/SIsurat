@@ -240,21 +240,21 @@
 
         {{-- ---- QR CODE SIGNATURE ---- --}}
         @php
-            // Gunakan file SVG QR code yang sudah tersimpan di storage
-            // (di-generate saat surat disetujui, tidak butuh imagick)
-            $qrSvgContent = null;
-            if (!empty($qr_code_path)) {
-                $svgFile = storage_path('app/public/' . $qr_code_path);
-                if (file_exists($svgFile)) {
-                    $qrSvgContent = file_get_contents($svgFile);
-                    // Pastikan SVG punya dimensi yang terdefinisi untuk DomPDF
-                    $qrSvgContent = preg_replace(
-                        '/<svg([^>]*)>/',
-                        '<svg$1 width="110" height="110">',
-                        $qrSvgContent,
-                        1
-                    );
+            // Gunakan SVG QR code dari controller, database storage, atau file lokal
+            $qrSvgContent = $qr_svg_content ?? null;
+            if (empty($qrSvgContent) && !empty($qr_code_path)) {
+                $storedQr = \App\Models\StoredFile::getContent($qr_code_path);
+                if ($storedQr) {
+                    $qrSvgContent = $storedQr['content'];
                 }
+            }
+            if (!empty($qrSvgContent)) {
+                $qrSvgContent = preg_replace(
+                    '/<svg([^>]*)>/',
+                    '<svg$1 width="110" height="110">',
+                    $qrSvgContent,
+                    1
+                );
             }
         @endphp
         <div class="qr-wrapper">

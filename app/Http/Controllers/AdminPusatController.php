@@ -33,7 +33,7 @@ class AdminPusatController extends Controller
         $totalOutgoing = Letter::where('type', 'outgoing')->count();
 
         // Surat Menunggu Persetujuan
-        $pendingApprovals = Letter::where('status', 'submitted')->count();
+        $pendingApprovals = Letter::whereIn('status', ['pending', 'submitted'])->count();
 
         // Divisi Aktif
         $activeDivisions = Division::where('is_active', true)->count();
@@ -47,7 +47,7 @@ class AdminPusatController extends Controller
                 $q->where('type', 'outgoing');
             },
             'letters as pending_count' => function($q) {
-                $q->where('status', 'submitted');
+                $q->whereIn('status', ['pending', 'submitted']);
             }
         ])->get();
 

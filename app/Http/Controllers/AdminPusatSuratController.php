@@ -5,12 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Letter;
 use App\Models\LetterApproval;
 use App\Models\Division;
+use App\Models\StoredFile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 
 class AdminPusatSuratController extends Controller
 {
@@ -172,26 +172,7 @@ class AdminPusatSuratController extends Controller
      */
     private function generateQRCode(Letter $letter): void
     {
-        // Create QR code content with letter details
-        $qrContent = route('letter.verify', ['letter' => $letter->id]) . "\n";
-        $qrContent .= "Nomor: {$letter->letter_number}\n";
-        $qrContent .= "Divisi: {$letter->division->name}\n";
-        $qrContent .= "Tanggal: {$letter->letter_date->format('d/m/Y')}";
-
-        // Generate QR code as SVG (no imagick needed) and save to storage
-        $qrCode = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')
-            ->size(300)
-            ->margin(1)
-            ->generate($qrContent);
-
-        // Save QR code to storage
-        $filename = 'qrcodes/' . str_replace('/', '_', $letter->letter_number) . '.svg';
-        Storage::disk('public')->put($filename, $qrCode);
-
-        // Update letter with QR code path
-        $letter->update([
-            'qr_code' => $filename,
-        ]);
+        StoredFile::generateAndStoreLetterQr($letter);
     }
 
     /**
@@ -230,6 +211,9 @@ class AdminPusatSuratController extends Controller
             'signer_3_position' => $letter->signer_3_position,
             'verify_url'        => $verifyUrl,
             'qr_code_path'      => $letter->qr_code,
+            'qr_svg_content'    => ($letter->signature_type === 'qr_code' && $letter->status === 'approved')
+                ? StoredFile::buildLetterQrSvg($letter)
+                : null,
         ];
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.letter-print', $data);
@@ -332,31 +316,6 @@ class AdminPusatSuratController extends Controller
             abort(404, 'Lampiran tidak ditemukan');
         }
 
-        // Get file path
-        $filePath = storage_path('app/public/' . $letter->attachment);
-
-        // Check if file exists
-        if (!file_exists($filePath)) {
-            abort(404, 'File tidak ditemukan');
-        }
-
-        // Get file extension
-        $extension = pathinfo($filePath, PATHINFO_EXTENSION);
-
-        // Set content type based on extension
-        $contentType = match(strtolower($extension)) {
-            'pdf' => 'application/pdf',
-            'doc' => 'application/msword',
-            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'png' => 'image/png',
-            'jpg', 'jpeg' => 'image/jpeg',
-            default => 'application/octet-stream',
-        };
-
-        // Return file response for inline display
-        return response()->file($filePath, [
-            'Content-Type' => $contentType,
-            'Content-Disposition' => 'inline; filename="' . basename($filePath) . '"'
-        ]);
+        return StoredFile::inlineResponse($letter->attachment);
     }
 }
